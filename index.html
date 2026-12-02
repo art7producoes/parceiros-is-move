@@ -89,7 +89,7 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,7vw,44px);lin
 .send[disabled]{opacity:.45;cursor:not-allowed}
 .note{font-size:12px;color:var(--muted)}
 .msg{font-weight:600;color:var(--done)}
-.demo{font-size:12px;text-align:center;color:var(--muted);padding-bottom:28px}
+.aviso{font-size:13px;background:var(--brand-soft);color:var(--ink)!important;border-radius:12px;padding:10px 12px}
 @media (prefers-reduced-motion:reduce){.fill,.card{transition:none}}
 </style>
 
@@ -123,7 +123,13 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,7vw,44px);lin
 
   <section class="final" id="final">
     <h2 id="finalTitle">Faltam 24 perfis</h2>
-    <p id="finalMsg">Visite todos os parceiros e siga cada um no Instagram para garantir sua vaga no sorteio.</p>
+    <p>Quando terminar, deixe seu @ para participar do sorteio.</p>
+    <p class="aviso"><b>Atenção:</b> o ganhador será conferido. Se não estiver seguindo todos os parceiros, sorteamos outra pessoa.</p>
+    <form id="form">
+      <input id="arroba" type="text" placeholder="@seuinstagram" autocomplete="off" aria-label="Seu @ do Instagram">
+      <button class="send" id="send" type="submit" disabled>Participar</button>
+    </form>
+    <span class="note" id="note">O botão libera quando você visitar todos os perfis.</span>
     <a class="fotos-btn" href="https://www.fotto.com.br/iis-move-reino-das-cores/e/474912" target="_blank" rel="noopener">📸 Quero ser avisado das fotos</a>
   </section>
 </main>
@@ -157,10 +163,29 @@ function update(){
   document.getElementById('n').textContent=n;
   document.getElementById('fill').style.width=(P.length?n/P.length*100:0)+'%';
   document.getElementById('finalTitle').textContent=falta? (falta===1?'Falta 1 perfil':`Faltam ${falta} perfis`) : 'Pronto! Você visitou todos 🎉';
-  document.getElementById('finalMsg').textContent=falta?'Visite todos os parceiros e siga cada um no Instagram para garantir sua vaga no sorteio.':'Confira se você seguiu todos no Instagram. Agora é só aguardar o resultado do sorteio!';
+  document.getElementById('send').disabled=falta>0;
   render();
 }
 soFaltam.addEventListener('change',render);
+document.getElementById('form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const inp=document.getElementById('arroba'), note=document.getElementById('note'), btn=document.getElementById('send');
+  let v=inp.value.trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i,'').replace(/[/?].*$/,'').replace(/^@+/,'');
+  if(!/^[A-Za-z0-9._]{1,30}$/.test(v)){note.textContent='Digite um @ válido do Instagram (só letras, números, ponto e _).';note.className='note';return}
+  const arroba='@'+v.toLowerCase();
+  const dados=new URLSearchParams();
+  dados.append('entry.412198649',arroba);
+  dados.append('entry.1211794382',P.filter(p=>feitos.has(p.u)).length+' de '+P.length);
+  btn.disabled=true; note.textContent='Enviando...'; note.className='note';
+  try{
+    await fetch('https://docs.google.com/forms/d/e/1FAIpQLSes7T0VZZ9CRTCIWOMOjBwrHKa7ydWkWUXuDxEeUTNgT76NJQ/formResponse',{method:'POST',mode:'no-cors',body:dados});
+    try{localStorage.setItem('ismove-inscrito',arroba)}catch(_){}
+    note.textContent='Inscrição recebida: '+arroba+'. Boa sorte!';note.className='note msg';inp.value='';
+  }catch(err){
+    note.textContent='Não foi possível enviar agora. Verifique sua internet e tente de novo.';note.className='note';btn.disabled=false;
+  }
+});
+try{const j=localStorage.getItem('ismove-inscrito');if(j){const n=document.getElementById('note');n.textContent='Você já se inscreveu como '+j+'.';n.className='note msg'}}catch(_){}
 update();
 </script>
 
