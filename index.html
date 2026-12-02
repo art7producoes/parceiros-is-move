@@ -71,9 +71,22 @@ h1 .cores{background:var(--cta);-webkit-background-clip:text;background-clip:tex
 .count{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .count{font-family:var(--caps)}
 .count b{color:var(--brand);font-size:20px}
-/* progresso: o arco-íris vai sendo revelado conforme a pessoa avança */
-.track{flex:1 1 160px;height:12px;border-radius:99px;background:var(--rb);overflow:hidden;position:relative}
+/* progresso: preto e branco enquanto falta alguém; ao completar vira arco-íris neon animado */
+.track{flex:1 1 160px;height:12px;border-radius:99px;overflow:hidden;position:relative;
+  background:linear-gradient(90deg,#ff1f5a,#ff7a00,#ffd400,#3dff7a,#00d4ff,#6b5cff,#ff2bd6,#ff1f5a);
+  background-size:200% 100%;
+  filter:grayscale(1) contrast(1.15);
+  transition:filter 1.4s ease, box-shadow 1.4s ease}
 .fill{height:100%;width:0;background:transparent;box-shadow:0 0 0 999px var(--track);border-radius:99px;transition:width .35s ease}
+.track.completo{filter:grayscale(0) saturate(1.25) brightness(1.08);
+  box-shadow:0 0 6px rgba(255,43,214,.55),0 0 14px rgba(0,212,255,.45),0 0 26px rgba(255,212,0,.3);
+  animation:arco 5s linear infinite, neon 2.4s ease-in-out infinite}
+@keyframes arco{from{background-position:0% 0}to{background-position:200% 0}}
+@keyframes neon{0%,100%{box-shadow:0 0 6px rgba(255,43,214,.55),0 0 14px rgba(0,212,255,.45),0 0 26px rgba(255,212,0,.3)}
+  50%{box-shadow:0 0 10px rgba(255,43,214,.8),0 0 22px rgba(0,212,255,.6),0 0 38px rgba(255,212,0,.45)}}
+.count{transition:color 1.4s ease}
+.bar.completo .count b{background:linear-gradient(90deg,#ff1f5a,#ff7a00,#ffd400,#3dff7a,#00d4ff,#6b5cff,#ff2bd6,#ff1f5a);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:arco 5s linear infinite}
+@media (prefers-reduced-motion:reduce){.track.completo,.bar.completo .count b{animation:none}}
 .toggle{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);cursor:pointer;user-select:none}
 .toggle input{accent-color:var(--brand);width:16px;height:16px}
 
@@ -267,6 +280,8 @@ function update(){
   document.getElementById('n').textContent=n;
   document.getElementById('fill').style.width=(P.length?n/P.length*100:0)+'%';
   const enviado=arroba&&ler(KE)===arroba;
+  document.querySelector('.track').classList.toggle('completo',falta===0);
+  document.querySelector('.bar').classList.toggle('completo',falta===0);
   $('fStart').hidden=!!arroba; $('ola').hidden=!arroba;
   if(arroba){ $('olaNome').textContent='@'+arroba; $('olaSub').textContent=enviado?'Sua inscrição está feita.':(falta?(falta===1?'Falta 1 parceiro.':`Faltam ${falta} parceiros.`):'Enviando sua inscrição...'); }
   $('final').classList.toggle('ok',!!enviado);
