@@ -55,17 +55,38 @@ li img{width:40px;height:40px;border-radius:50%;object-fit:cover}
 .veredito{font-weight:700;font-size:15px}
 .veredito.ok{color:var(--ok)}.veredito.no{color:var(--no)}
 .toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:99px;font-size:13px;font-weight:600;z-index:30}
+.demo{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:14px;font-size:12px;color:var(--muted)}
+.chip{font:inherit;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:99px;padding:6px 10px;cursor:pointer}
+.chip:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.placar{margin-top:14px;border-radius:18px;padding:16px;display:flex;align-items:center;gap:14px;background:var(--surface);border:2px solid var(--line)}
+.placar-ico{flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:800;background:var(--line);color:var(--ink);font-variant-numeric:tabular-nums}
+.placar b{display:block;font-family:var(--display);font-size:24px;line-height:1.05}
+.placar span{font-size:13px;color:var(--muted)}
+.placar.ok{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.placar.ok .placar-ico{background:var(--surface);color:var(--ok)}
+.placar.ok span,.placar.no span{color:inherit;opacity:.9}
+.placar.no{background:var(--no);border-color:var(--no);color:var(--surface)}
+.placar.no .placar-ico{background:var(--surface);color:var(--no)}
 .vazio{text-align:center;color:var(--muted);padding:24px 8px;font-size:14px}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<header><div class="wrap"><span class="eyebrow">Organização · Sorteio Is Move</span><h1>Conferência do sorteado</h1></div></header>
+<header><div class="wrap"><span class="eyebrow">Organização · Pulseira do sorteio</span><h1>Conferência do participante</h1></div></header>
 
 <main class="wrap">
+  <div class="demo" id="demo" hidden>
+    <span>Exemplos para testar:</span>
+    <button type="button" class="chip" data-caso="0">@dirodrigues · real</button>
+    <button type="button" class="chip" data-caso="1">@participante.teste · simulado</button>
+  </div>
   <section class="etapa">
-    <h2>1. Quem foi sorteado?</h2>
-    <form class="linha" id="fWin"><input id="win" type="text" placeholder="@dosorteado" autocomplete="off" aria-label="@ do sorteado"><button class="btn" type="submit">Conferir</button></form>
+    <h2>1. @ do participante</h2>
+    <form class="linha" id="fWin"><input id="win" type="text" placeholder="@doparticipante" autocomplete="off" aria-label="@ do participante"><button class="btn" type="submit">Conferir</button></form>
+  </section>
+  <section class="placar" id="placar" hidden>
+    <span class="placar-ico" id="placarIco">…</span>
+    <div><b id="placarTit">Conferindo</b><span id="placarSub"></span></div>
   </section>
 
   <section class="etapa" id="passo2" hidden>
@@ -81,7 +102,7 @@ li img{width:40px;height:40px;border-radius:50%;object-fit:cover}
 
 <div class="resultado" id="resultado" hidden><div class="wrap">
   <span class="veredito" id="veredito"></span>
-  <div class="linha"><button class="btn" type="button" id="copiarRes">Copiar resultado</button><button class="btn sec" type="button" id="novo">Novo sorteado</button></div>
+  <div class="linha"><button class="btn" type="button" id="copiarRes">Copiar resultado</button></div>
 </div></div>
 
 <script>
@@ -90,7 +111,12 @@ const KEY='ismove-conferencia-v1';
 let st={win:'',m:{}};
 try{st=JSON.parse(localStorage.getItem(KEY))||st}catch(e){}
 const DEMO=/*__DEMO__*/false;
-if(DEMO&&!st.win){st={win:'maria.exemplo',m:{}};P.slice(0,15).forEach(p=>st.m[p.u]='sim');if(P[15])st.m[P[15].u]='nao'}
+// Exemplo real conferido em 02/12/2026 na conta @dirodrigues; o segundo é simulado (segue todos)
+const CASOS=[
+  {win:'dirodrigues',segue:['art7producoes','drbrunosthefan','insanos.lifestyle','iss_move','lolaimpresso3d','lucianoskydrone']},
+  {win:'participante.teste',segue:P.map(p=>p.u)}
+];
+if(DEMO&&!st.win){const c=CASOS[0];st={win:c.win,m:{}};P.forEach(p=>st.m[p.u]=c.segue.includes(p.u)?'sim':'nao')}
 const salvar=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const $=id=>document.getElementById(id);
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1600)}
@@ -98,7 +124,7 @@ async function copiar(txt,ok){try{await navigator.clipboard.writeText(txt);toast
 function limpa(v){return v.trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i,'').replace(/[/?].*$/,'').replace(/^@+/,'').toLowerCase()}
 function render(){
   const tem=!!st.win;
-  ['passo2','resumo','resultado'].forEach(i=>$(i).hidden=!tem);
+  ['passo2','resumo','resultado','placar'].forEach(i=>$(i).hidden=!tem);
   $('vazio').hidden=tem;
   $('lista').innerHTML='';
   if(!tem) return;
@@ -118,17 +144,25 @@ function render(){
   const s=P.filter(p=>st.m[p.u]==='sim').length, n=P.filter(p=>st.m[p.u]==='nao'), f=P.length-s-n.length;
   $('bs').style.width=s/P.length*100+'%'; $('bn').style.width=n.length/P.length*100+'%';
   $('cont').textContent=(s+n.length)+' de '+P.length+' conferidos';
-  const ver=$('veredito');
-  if(n.length){ver.className='veredito no';ver.textContent='✗ Não segue '+n.length+': '+n.map(p=>p.n).join(', ')}
-  else if(f===0){ver.className='veredito ok';ver.textContent='✓ Aprovado! @'+st.win+' segue os '+P.length+' parceiros.'}
-  else{ver.className='veredito';ver.textContent='Faltam '+f+' para conferir.'}
+  const ver=$('veredito'), pl=$('placar');
+  if(n.length){ver.className='veredito no';ver.textContent='✗ Não segue '+n.length+' (marcados em vermelho)';
+    pl.className='placar no';$('placarIco').textContent='✗';$('placarTit').textContent='NÃO SEGUE TODOS';$('placarSub').textContent='@'+st.win+' segue '+s+' de '+P.length+'. Faltam '+n.length+(f?' (e '+f+' sem conferir)':'')+'.'}
+  else if(f===0){ver.className='veredito ok';ver.textContent='✓ Segue os '+P.length+' parceiros.';
+    pl.className='placar ok';$('placarIco').textContent='✓';$('placarTit').textContent='SEGUE TODOS';$('placarSub').textContent='@'+st.win+' segue os '+P.length+' parceiros. Pode entregar a pulseira.'}
+  else{ver.className='veredito';ver.textContent='Faltam '+f+' para conferir.';
+    pl.className='placar';$('placarIco').textContent=s+'';$('placarTit').textContent='CONFERINDO';$('placarSub').textContent=s+' encontrados, faltam '+f+' para conferir.'}
 }
 $('fWin').addEventListener('submit',e=>{e.preventDefault();const v=limpa($('win').value);if(!/^[a-z0-9._]{1,30}$/.test(v)){toast('Digite um @ válido');return}
   if(v!==st.win){st={win:v,m:{}};salvar()} render()});
 $('copiarRes').onclick=()=>{const n=P.filter(p=>st.m[p.u]==='nao');const f=P.filter(p=>!st.m[p.u]);
   const t=n.length?`Sorteio Is Move: @${st.win} NÃO segue ${n.length} parceiro(s): ${n.map(p=>'@'+p.u).join(', ')}`:(f.length?`Sorteio Is Move: conferência de @${st.win} em andamento, faltam ${f.length}.`:`Sorteio Is Move: @${st.win} APROVADO, segue os ${P.length} parceiros ✅`);copiar(t,'Resultado copiado')};
 $('msgParceiros').onclick=()=>copiar(`Parceiros Is Move 🙏 Confiram por favor se @${st.win} segue vocês: abram seus Seguidores, busquem esse @ e respondam aqui ✅ ou ❌`,'Mensagem copiada. Cole no grupo dos parceiros.');
-$('novo').onclick=()=>{st={win:'',m:{}};salvar();$('win').value='';render();window.scrollTo({top:0})};
+if(DEMO){
+  $('demo').hidden=false;
+  document.querySelectorAll('#demo .chip').forEach(b=>b.addEventListener('click',()=>{
+    const c=CASOS[+b.dataset.caso]; st={win:c.win,m:{}}; P.forEach(p=>st.m[p.u]=c.segue.includes(p.u)?'sim':'nao'); salvar(); render(); window.scrollTo({top:0,behavior:'smooth'});
+  }));
+}
 render();
 </script>
 </body>
