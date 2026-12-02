@@ -5,24 +5,31 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Conferência Is Move</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,800;1,900&family=Montserrat:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: ferramenta de uma coluna para o celular da organização; resumo fixo no topo, lista de conferência, resultado fixo embaixo */
 :root{
-  --bg:#f6f2f8;--surface:#ffffff;--ink:#1f0f1a;--muted:#6f5a68;--line:#e7dbe4;
-  --brand:#d4128a;--brand-ink:#ffffff;--brand-soft:#ffe1f1;
-  --ok:#127a4a;--ok-soft:#dcf5e8;--no:#c2272d;--no-soft:#fde3e4;
-  --display:"Fraunces", Georgia, serif;--body:"Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bg:#fbf6ee;--surface:#ffffff;--ink:#1b1530;--muted:#6b6378;--line:#ece2d4;
+  --brand:#d81b7a;--brand-ink:#ffffff;--brand-soft:#fbe3ef;
+  --ok:#1e9e50;--ok-soft:#e4f6ea;--no:#d32f2f;--no-soft:#fde4e2;
+  --rb:linear-gradient(90deg,#e53935,#ff7a00,#ffc400,#2db84b,#1e88e5,#7b2fbe,#e0197d);
+  --cta:linear-gradient(100deg,#e0197d,#9b2fc9);
+  --display:"Playfair Display", Georgia, serif;--caps:"Montserrat", system-ui, sans-serif;--body:"Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#160c13;--surface:#24141f;--ink:#fbecf5;--muted:#c9aabd;--line:#3d2434;--brand:#ff4fb4;--brand-ink:#2b0a1e;--brand-soft:#3d1430;--ok:#5fd99c;--ok-soft:#12301f;--no:#ff7b80;--no-soft:#3a1517;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#160c13;--surface:#24141f;--ink:#fbecf5;--muted:#c9aabd;--line:#3d2434;--brand:#ff4fb4;--brand-ink:#2b0a1e;--brand-soft:#3d1430;--ok:#5fd99c;--ok-soft:#12301f;--no:#ff7b80;--no-soft:#3a1517;color-scheme:dark}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#141020;--surface:#1f1930;--ink:#f6f0ff;--muted:#b7aecb;--line:#332a48;--brand:#ff4fa3;--brand-ink:#ffffff;--brand-soft:#3a1d38;--ok:#4ade80;--ok-soft:#123022;--no:#ff6b6b;--no-soft:#3a1517;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141020;--surface:#1f1930;--ink:#f6f0ff;--muted:#b7aecb;--line:#332a48;--brand:#ff4fa3;--brand-ink:#ffffff;--brand-soft:#3a1d38;--ok:#4ade80;--ok-soft:#123022;--no:#ff6b6b;--no-soft:#3a1517;color-scheme:dark}
 *{box-sizing:border-box}
 html{padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45}
 .wrap{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-header{background:var(--ink);color:var(--bg);padding-block:20px 18px}
-.eyebrow{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.75}
-h1{font-family:var(--display);font-size:26px;line-height:1.1;margin:4px 0 0}
+header{position:relative;background:#1b1530;color:#fbf6ee;padding-block:20px 22px}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--rb)}
+.eyebrow{font-family:var(--caps);font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;opacity:.8}
+h1{font-family:var(--display);font-style:italic;font-weight:900;font-size:28px;line-height:1.05;margin:4px 0 0}
+.etapa h2,.cont,.chip,.veredito{font-family:var(--caps)}
+.btn{background:var(--cta)!important}
+.btn.sec{background:var(--brand-soft)!important}
+.placar b{font-style:italic;font-weight:900}
 .etapa{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:14px;display:flex;flex-direction:column;gap:10px}
 .etapa h2{font-size:13px;margin:0;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
 .linha{display:flex;gap:8px}
