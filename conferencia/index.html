@@ -52,7 +52,9 @@ li.nao{background:var(--no-soft);border-color:transparent}
 li img{width:40px;height:40px;border-radius:50%;object-fit:cover}
 .nm{min-width:0}
 .nm b{display:block;font-size:14px;line-height:1.2;overflow-wrap:anywhere}
-.nm button{font:inherit;font-size:12px;color:var(--brand);background:none;border:0;padding:2px 0;cursor:pointer;text-align:left}
+.nm .hd{display:block;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.mini.cp{width:auto;padding:0 10px;font-size:12px;color:var(--brand);border-color:var(--brand-soft);background:var(--brand-soft)}
+.manual{font-size:12px;color:var(--muted);margin:0;background:var(--brand-soft);border-radius:10px;padding:8px 10px}
 .acoes{display:flex;gap:6px}
 .mini{font:inherit;font-weight:700;font-size:13px;width:44px;height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
 .mini.s.on{background:var(--ok);border-color:var(--ok);color:var(--surface)}
@@ -99,7 +101,8 @@ li img{width:40px;height:40px;border-radius:50%;object-fit:cover}
   <section class="etapa" id="passo2" hidden>
     <h2>2. Abra quem ele segue</h2>
     <a class="btn" id="abrirPerfil" href="https://www.instagram.com/" target="_blank" rel="noopener">Abrir perfil de @…</a>
-    <p class="dica">No Instagram, toque em <b>Seguindo</b>. Aqui, toque em <b>copiar @</b> do parceiro e cole na busca da lista. Achou? Marque <b>✓</b>. Não achou? Marque <b>✗</b>.</p>
+    <p class="dica">No Instagram, toque em <b>Seguindo</b>. Aqui embaixo, toque em <b>Copiar</b> no parceiro e cole na busca da lista. Achou? Marque <b>✓</b>. Não achou? Marque <b>✗</b>.</p>
+    <p class="manual">A conferência é feita por você: o Instagram não deixa nenhum site ler quem a pessoa segue. Por isso a lista começa em branco.</p>
     <button class="btn sec" type="button" id="msgParceiros">Perfil privado? Copiar mensagem para os parceiros</button>
   </section>
 </main>
@@ -141,24 +144,26 @@ function render(){
   P.forEach(p=>{
     const v=st.m[p.u]||'';
     const li=document.createElement('li'); li.className=v;
-    li.innerHTML=`<img src="${p.img}" alt="" width="40" height="40"><div class="nm"><b>${p.n}</b><button type="button">copiar @${p.u}</button></div>
-      <div class="acoes"><button type="button" class="mini s ${v==='sim'?'on':''}" aria-label="Segue ${p.n}" aria-pressed="${v==='sim'}">✓</button><button type="button" class="mini n ${v==='nao'?'on':''}" aria-label="Não segue ${p.n}" aria-pressed="${v==='nao'}">✗</button></div>`;
-    li.querySelector('.nm button').onclick=()=>copiar(p.u,'@'+p.u+' copiado. Cole na busca do Instagram.');
+    li.innerHTML=`<img src="${p.img}" alt="" width="40" height="40"><div class="nm"><b>${p.n}</b><span class="hd">@${p.u}</span></div>
+      <div class="acoes"><button type="button" class="mini cp" aria-label="Copiar @${p.u}">Copiar</button><button type="button" class="mini s ${v==='sim'?'on':''}" aria-label="Segue ${p.n}" aria-pressed="${v==='sim'}">✓</button><button type="button" class="mini n ${v==='nao'?'on':''}" aria-label="Não segue ${p.n}" aria-pressed="${v==='nao'}">✗</button></div>`;
+    li.querySelector('.mini.cp').onclick=()=>copiar(p.u,'@'+p.u+' copiado. Cole na busca do Instagram.');
     li.querySelector('.mini.s').onclick=()=>{st.m[p.u]=v==='sim'?'':'sim';salvar();render()};
     li.querySelector('.mini.n').onclick=()=>{st.m[p.u]=v==='nao'?'':'nao';salvar();render()};
     $('lista').appendChild(li);
   });
   const s=P.filter(p=>st.m[p.u]==='sim').length, n=P.filter(p=>st.m[p.u]==='nao'), f=P.length-s-n.length;
   $('bs').style.width=s/P.length*100+'%'; $('bn').style.width=n.length/P.length*100+'%';
-  $('cont').textContent=(s+n.length)+' de '+P.length+' conferidos';
+  $('cont').textContent=(s+n.length)+' de '+P.length+' marcados';
   const ver=$('veredito'), pl=$('placar');
   const faltaTxt=x=>x===1?'Falta 1':'Faltam '+x;
   if(n.length){ver.className='veredito no';ver.textContent='✗ Não segue '+n.length+(n.length===1?' (marcado em vermelho)':' (marcados em vermelho)');
     pl.className='placar no';$('placarIco').textContent='✗';$('placarTit').textContent='NÃO SEGUE TODOS';$('placarSub').textContent='@'+st.win+' segue '+s+' de '+P.length+'. '+faltaTxt(n.length)+(f?' (e '+f+' sem conferir)':'')+'.'}
   else if(f===0){ver.className='veredito ok';ver.textContent='✓ Segue os '+P.length+' parceiros.';
     pl.className='placar ok';$('placarIco').textContent='✓';$('placarTit').textContent='SEGUE TODOS';$('placarSub').textContent='@'+st.win+' segue os '+P.length+' parceiros. Pode entregar a pulseira.'}
-  else{ver.className='veredito';ver.textContent=faltaTxt(f)+' para conferir.';
-    pl.className='placar';$('placarIco').textContent=s+'';$('placarTit').textContent='CONFERINDO';$('placarSub').textContent=(s===1?'1 encontrado':s+' encontrados')+', '+faltaTxt(f).toLowerCase()+' para conferir.'}
+  else if(s===0){ver.className='veredito';ver.textContent='Marque ✓ ou ✗ em cada parceiro.';
+    pl.className='placar';$('placarIco').textContent='?';$('placarTit').textContent='AGUARDANDO';$('placarSub').textContent='Abra o Seguindo de @'+st.win+' e marque cada parceiro abaixo.'}
+  else{ver.className='veredito';ver.textContent=faltaTxt(f)+' para marcar.';
+    pl.className='placar';$('placarIco').textContent=s+'';$('placarTit').textContent='CONFERINDO';$('placarSub').textContent='Até agora segue '+s+'. '+faltaTxt(f)+' para marcar.'}
 }
 $('fWin').addEventListener('submit',e=>{e.preventDefault();const v=limpa($('win').value);if(!/^[a-z0-9._]{1,30}$/.test(v)){toast('Digite um @ válido');return}
   if(v!==st.win){st={win:v,m:{}};salvar()} render()});
