@@ -152,17 +152,18 @@ function render(){
   $('bs').style.width=s/P.length*100+'%'; $('bn').style.width=n.length/P.length*100+'%';
   $('cont').textContent=(s+n.length)+' de '+P.length+' conferidos';
   const ver=$('veredito'), pl=$('placar');
-  if(n.length){ver.className='veredito no';ver.textContent='✗ Não segue '+n.length+' (marcados em vermelho)';
-    pl.className='placar no';$('placarIco').textContent='✗';$('placarTit').textContent='NÃO SEGUE TODOS';$('placarSub').textContent='@'+st.win+' segue '+s+' de '+P.length+'. Faltam '+n.length+(f?' (e '+f+' sem conferir)':'')+'.'}
+  const faltaTxt=x=>x===1?'Falta 1':'Faltam '+x;
+  if(n.length){ver.className='veredito no';ver.textContent='✗ Não segue '+n.length+(n.length===1?' (marcado em vermelho)':' (marcados em vermelho)');
+    pl.className='placar no';$('placarIco').textContent='✗';$('placarTit').textContent='NÃO SEGUE TODOS';$('placarSub').textContent='@'+st.win+' segue '+s+' de '+P.length+'. '+faltaTxt(n.length)+(f?' (e '+f+' sem conferir)':'')+'.'}
   else if(f===0){ver.className='veredito ok';ver.textContent='✓ Segue os '+P.length+' parceiros.';
     pl.className='placar ok';$('placarIco').textContent='✓';$('placarTit').textContent='SEGUE TODOS';$('placarSub').textContent='@'+st.win+' segue os '+P.length+' parceiros. Pode entregar a pulseira.'}
-  else{ver.className='veredito';ver.textContent='Faltam '+f+' para conferir.';
-    pl.className='placar';$('placarIco').textContent=s+'';$('placarTit').textContent='CONFERINDO';$('placarSub').textContent=s+' encontrados, faltam '+f+' para conferir.'}
+  else{ver.className='veredito';ver.textContent=faltaTxt(f)+' para conferir.';
+    pl.className='placar';$('placarIco').textContent=s+'';$('placarTit').textContent='CONFERINDO';$('placarSub').textContent=(s===1?'1 encontrado':s+' encontrados')+', '+faltaTxt(f).toLowerCase()+' para conferir.'}
 }
 $('fWin').addEventListener('submit',e=>{e.preventDefault();const v=limpa($('win').value);if(!/^[a-z0-9._]{1,30}$/.test(v)){toast('Digite um @ válido');return}
   if(v!==st.win){st={win:v,m:{}};salvar()} render()});
 $('copiarRes').onclick=()=>{const n=P.filter(p=>st.m[p.u]==='nao');const f=P.filter(p=>!st.m[p.u]);
-  const t=n.length?`Sorteio Is Move: @${st.win} NÃO segue ${n.length} parceiro(s): ${n.map(p=>'@'+p.u).join(', ')}`:(f.length?`Sorteio Is Move: conferência de @${st.win} em andamento, faltam ${f.length}.`:`Sorteio Is Move: @${st.win} APROVADO, segue os ${P.length} parceiros ✅`);copiar(t,'Resultado copiado')};
+  const t=n.length?`Sorteio Is Move: @${st.win} NÃO segue ${n.length} parceiro(s): ${n.map(p=>'@'+p.u).join(', ')}`:(f.length?`Sorteio Is Move: conferência de @${st.win} em andamento, ${f.length===1?'falta 1':'faltam '+f.length} para conferir.`:`Sorteio Is Move: @${st.win} APROVADO, segue os ${P.length} parceiros ✅`);copiar(t,'Resultado copiado')};
 $('msgParceiros').onclick=()=>copiar(`Parceiros Is Move 🙏 Confiram por favor se @${st.win} segue vocês: abram seus Seguidores, busquem esse @ e respondam aqui ✅ ou ❌`,'Mensagem copiada. Cole no grupo dos parceiros.');
 if(DEMO){
   $('demo').hidden=false;

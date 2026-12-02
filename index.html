@@ -47,7 +47,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
 /* topo: areia com explosões de pó colorido nos cantos */
 .hero{position:relative;overflow:hidden;background:var(--bg);color:var(--ink);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 30px);padding-bottom:26px}
-.hero::before,.hero::after{content:"";position:absolute;pointer-events:none;filter:blur(18px);opacity:.85}
+.hero::before,.hero::after{content:"";position:absolute;pointer-events:none;filter:blur(18px);opacity:.6}
 .hero::before{left:-90px;top:-70px;width:300px;height:260px;background:
   radial-gradient(closest-side,#e0197d 0%,transparent 70%) 0 40px/170px 170px no-repeat,
   radial-gradient(closest-side,#ff7a00 0%,transparent 70%) 90px 0/150px 150px no-repeat,
@@ -58,7 +58,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   radial-gradient(closest-side,#2db84b 0%,transparent 70%) 160px 150px/120px 120px no-repeat}
 .hero .wrap{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px}
 .eyebrow{font-family:var(--caps);font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--ink)}
-.eyebrow .rb{background:var(--rb);-webkit-background-clip:text;background-clip:text;color:transparent}
+.eyebrow .rb{background:var(--rb);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap;display:inline-block}
 h1{font-family:var(--display);font-style:italic;font-weight:900;font-size:clamp(32px,8.5vw,50px);line-height:1;margin:0;text-wrap:balance;letter-spacing:-.01em}
 h1 .cores{background:var(--cta);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.08em}
 .lead{margin:0;max-width:52ch;color:var(--muted)}
@@ -183,7 +183,7 @@ main.wrap{padding-bottom:96px}
     <div class="fotos-icon" aria-hidden="true">📸</div>
     <div class="fotos-txt">
       <h2 id="fotosTitle">Suas fotos do evento vão estar na Fotto</h2>
-      <p>Is Move Reino das Cores · 13 de dezembro. Faça seu cadastro e receba um aviso assim que as fotos estiverem no ar.</p>
+      <p>Move Experience · Reino das Cores · 13 de dezembro. Faça seu cadastro e receba um aviso assim que as fotos estiverem no ar.</p>
     </div>
     <a class="fotos-btn" href="https://www.fotto.com.br/iis-move-reino-das-cores/e/474912" target="_blank" rel="noopener">Quero ser avisado</a>
   </section>
@@ -268,7 +268,7 @@ function update(){
   document.getElementById('fill').style.width=(P.length?n/P.length*100:0)+'%';
   const enviado=arroba&&ler(KE)===arroba;
   $('fStart').hidden=!!arroba; $('ola').hidden=!arroba;
-  if(arroba){ $('olaNome').textContent='@'+arroba; $('olaSub').textContent=enviado?'Sua inscrição está feita.':(falta?`Faltam ${falta} parceiros.`:'Enviando sua inscrição...'); }
+  if(arroba){ $('olaNome').textContent='@'+arroba; $('olaSub').textContent=enviado?'Sua inscrição está feita.':(falta?(falta===1?'Falta 1 parceiro.':`Faltam ${falta} parceiros.`):'Enviando sua inscrição...'); }
   $('final').classList.toggle('ok',!!enviado);
   if(enviado){
     $('finalTitle').textContent='✅ Inscrição feita!';
