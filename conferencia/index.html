@@ -127,7 +127,7 @@ const CASOS=[
   {win:'dirodrigues',segue:['art7producoes','drbrunosthefan','insanos.lifestyle','iss_move','lolaimpresso3d','lucianoskydrone']},
   {win:'participante.teste',segue:P.map(p=>p.u)}
 ];
-if(DEMO&&!st.win){const c=CASOS[0];st={win:c.win,m:{}};P.forEach(p=>st.m[p.u]=c.segue.includes(p.u)?'sim':'nao')}
+if(DEMO&&!st.win&&!st.semExemplo){const c=CASOS[0];st={win:c.win,m:{}};P.forEach(p=>st.m[p.u]=c.segue.includes(p.u)?'sim':'nao')}
 const salvar=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const $=id=>document.getElementById(id);
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1600)}

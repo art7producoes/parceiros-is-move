@@ -137,6 +137,24 @@ main.wrap{padding-bottom:96px}
 .proximo-txt small{font-size:12px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .proximo-n{font-weight:700;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;opacity:.9}
 .aviso{font-size:13px;background:var(--brand-soft);color:var(--ink)!important;border-radius:12px;padding:10px 12px}
+/* pop-ups */
+.modal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:20px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:rgba(27,21,48,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.modal-card{position:relative;overflow:hidden;width:min(100%,400px);background:var(--surface);color:var(--ink);border-radius:24px;padding:28px 20px 18px;text-align:center;display:flex;flex-direction:column;gap:10px;box-shadow:0 24px 60px rgba(27,21,48,.35);animation:entra .35s cubic-bezier(.2,1.3,.4,1)}
+.modal-card::before{content:"";position:absolute;inset:0 0 auto;height:6px;background:var(--rb)}
+@keyframes entra{from{transform:translateY(20px) scale(.94);opacity:0}to{transform:none;opacity:1}}
+.modal-ico{font-size:40px;line-height:1}
+.modal-card h2{font-family:var(--display);font-style:italic;font-weight:900;font-size:24px;line-height:1.1;margin:0;text-wrap:balance}
+.modal-card p{margin:0;color:var(--muted);font-size:14px}
+.modal-lista{list-style:none;margin:4px 0;padding:0;display:flex;flex-direction:column;gap:6px;text-align:left}
+.modal-lista li{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:12px;padding:6px 10px;font-weight:600;font-size:14px}
+.modal-lista img{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none}
+.modal-lista small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+.modal-acoes{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.modal-sim{display:block;text-decoration:none;font-family:var(--caps);font-weight:800;border-radius:99px;padding:13px 16px;background:var(--cta);color:#fff}
+.modal-nao{font:inherit;font-size:14px;color:var(--muted);background:none;border:0;padding:8px;cursor:pointer;text-decoration:underline}
+.modal-sim:focus-visible,.modal-nao:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#festa{position:fixed;inset:0;width:100%;height:100%;z-index:35;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.modal-card{animation:none}}
 .inicio{background:var(--surface);border-bottom:1px solid var(--line)}
 .inicio .wrap{padding-block:16px}
 .start{display:flex;flex-direction:column;gap:8px}
@@ -213,6 +231,20 @@ main.wrap{padding-bottom:96px}
   </section>
 </main>
 
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTit">
+    <div class="modal-ico" id="modalIco" aria-hidden="true">👀</div>
+    <h2 id="modalTit"></h2>
+    <p id="modalTxt"></p>
+    <ul class="modal-lista" id="modalLista"></ul>
+    <div class="modal-acoes">
+      <a class="modal-sim" id="modalSim" href="#" target="_blank" rel="noopener"></a>
+      <button type="button" class="modal-nao" id="modalNao"></button>
+    </div>
+  </div>
+</div>
+<canvas id="festa" aria-hidden="true" hidden></canvas>
+
 <div class="proximo" id="proximoBar">
   <a class="proximo-btn" id="proximoBtn" href="https://www.instagram.com/" target="_blank" rel="noopener">
     <img id="proximoImg" src="data:," alt="" width="36" height="36">
@@ -244,6 +276,96 @@ async function enviarInscricao(a,visitados){
   return true;
 }
 /*ENVIO-FIM*/
+
+// ---------- pop-ups ----------
+const FOTTO='https://www.fotto.com.br/iis-move-reino-das-cores/e/474912', KF='ismove-fotto';
+let aoSim=null, aoNao=null, modalTipo='';
+function abrirModal(o){
+  modalTipo=o.tipo||'';
+  $('modalIco').textContent=o.ico; $('modalTit').textContent=o.tit; $('modalTxt').textContent=o.txt||'';
+  const ul=$('modalLista'); ul.innerHTML=''; ul.hidden=!(o.lista&&o.lista.length);
+  (o.lista||[]).forEach(p=>{const li=document.createElement('li'); li.innerHTML=`<img src="${p.img}" alt="" width="34" height="34"><span></span>`; li.querySelector('span').innerHTML=`${p.n}<small>@${p.u}</small>`; ul.appendChild(li)});
+  const s=$('modalSim'); s.textContent=o.simTxt; s.href=o.simHref||'#';
+  $('modalNao').textContent=o.naoTxt||'Agora não';
+  aoSim=o.onSim||null; aoNao=o.onNao||null;
+  $('modal').hidden=false; setTimeout(()=>s.focus(),50);
+}
+function fecharModal(){ $('modal').hidden=true; modalTipo=''; }
+$('modalSim').addEventListener('click',()=>{ const f=aoSim; fecharModal(); if(f) f(); });
+$('modalNao').addEventListener('click',()=>{ const f=aoNao; fecharModal(); if(f) f(); });
+$('modal').addEventListener('click',e=>{ if(e.target===$('modal')) $('modalNao').click(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('modal').hidden) $('modalNao').click(); });
+
+// Avisa quem ficou faltando (ao voltar do Instagram com poucos faltando, ou ao chegar no fim da página)
+function checarFaltando(forcar){
+  if(!arroba||!$('modal').hidden) return false;
+  const faltam=P.filter(p=>!feitos.has(p.u)); if(!faltam.length) return false;
+  if(!forcar&&(faltam.length>3||window.__ismove.silencio)) return false;
+  const chave='ismove-aviso-'+faltam.map(p=>p.u).join(',');
+  if(!forcar){ try{ if(sessionStorage.getItem(chave)) return false; sessionStorage.setItem(chave,'1') }catch(e){} }
+  const um=faltam.length===1;
+  abrirModal({ico:'👀', tipo:'faltando',
+    tit: um?'Você esqueceu de seguir 1 parceiro':`Você esqueceu de seguir ${faltam.length} parceiros`,
+    txt: um?'Siga para garantir sua vaga no sorteio:':'Siga todos para garantir sua vaga no sorteio. Faltam:',
+    lista: faltam.slice(0,4),
+    simTxt: 'Seguir '+faltam[0].n, simHref:'https://www.instagram.com/'+faltam[0].u+'/',
+    onSim: ()=>{ feitos.add(faltam[0].u); salvar(); setTimeout(update,400); },
+    naoTxt:'Depois'});
+  return true;
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') setTimeout(()=>checarFaltando(false),700); });
+if('IntersectionObserver' in window){
+  new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) checarFaltando(false); }),{threshold:.6}).observe($('final'));
+}
+
+// Convite opcional para a Fotto (depois da comemoração)
+function convidarFotto(){
+  if(ler(KF)||!$('modal').hidden) return;
+  abrirModal({ico:'📸', tit:'Quer receber suas fotos do evento?',
+    txt:'Você ainda não se cadastrou na Fotto. É opcional: cadastre-se e receba um aviso quando as fotos do Move Experience estiverem no ar.',
+    simTxt:'Quero me cadastrar', simHref:FOTTO, onSim:()=>grava(KF,'sim'),
+    naoTxt:'Agora não', onNao:()=>grava(KF,'nao')});
+}
+document.querySelectorAll('a[href*="fotto.com.br"]').forEach(a=>a.addEventListener('click',()=>grava(KF,'sim')));
+
+// ---------- comemoração: explosão de pó colorido (como o holi do card) ----------
+function celebrar(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c=$('festa'), x=c.getContext('2d'), dpr=Math.min(2,window.devicePixelRatio||1);
+  c.hidden=false; c.width=innerWidth*dpr; c.height=innerHeight*dpr;
+  const cores=[[255,31,90],[255,122,0],[255,212,0],[61,214,110],[0,190,255],[107,92,255],[255,43,214]];
+  const W=c.width,H=c.height, parts=[];
+  const focos=[[.1,1.02,-.55],[.9,1.02,.55],[.5,1.05,0],[-.02,.55,-1],[1.02,.55,1],[.5,.35,0]];
+  focos.forEach(([fx,fy,lado],i)=>{
+    const n=i===5?34:24;
+    for(let k=0;k<n;k++){
+      let ang;
+      if(i===5) ang=Math.random()*Math.PI*2;                       // estouro no meio da tela
+      else if(Math.abs(lado)===1) ang=(lado<0?0:Math.PI)+(Math.random()-.5)*1.2-.35*(lado<0?1:-1);
+      else ang=-Math.PI/2+lado*.5+(Math.random()-.5)*1.3;
+      const v=(i===5?3+Math.random()*7:5+Math.random()*10)*dpr;
+      const cor=cores[(i*2+k)%cores.length];
+      parts.push({x:fx*W,y:fy*H,vx:Math.cos(ang)*v,vy:Math.sin(ang)*v,r:(14+Math.random()*26)*dpr,cor,a:.55+Math.random()*.3,g:1.012+Math.random()*.014,atraso:i===5?260:Math.random()*120});
+    }
+  });
+  const graos=[]; for(let k=0;k<160;k++){const ang=Math.random()*Math.PI*2,v=(2+Math.random()*9)*dpr; graos.push({x:W/2,y:H*.35,vx:Math.cos(ang)*v,vy:Math.sin(ang)*v-2*dpr,r:(1.2+Math.random()*2.4)*dpr,cor:cores[k%cores.length],a:1})}
+  const t0=performance.now(), DUR=3400;
+  function quadro(t){
+    const el=t-t0; x.clearRect(0,0,W,H);
+    for(const p of parts){
+      if(el<p.atraso) continue;
+      p.x+=p.vx; p.y+=p.vy; p.vx*=.962; p.vy=p.vy*.962+.035*dpr; p.r*=p.g; p.a*=.986;
+      const g=x.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r);
+      g.addColorStop(0,`rgba(${p.cor},${p.a})`); g.addColorStop(.55,`rgba(${p.cor},${p.a*.45})`); g.addColorStop(1,`rgba(${p.cor},0)`);
+      x.fillStyle=g; x.beginPath(); x.arc(p.x,p.y,p.r,0,Math.PI*2); x.fill();
+    }
+    if(el>260) for(const q of graos){ q.x+=q.vx; q.y+=q.vy; q.vx*=.97; q.vy=q.vy*.97+.08*dpr; q.a*=.975; x.fillStyle=`rgba(${q.cor},${q.a})`; x.beginPath(); x.arc(q.x,q.y,q.r,0,Math.PI*2); x.fill(); }
+    if(el<DUR) requestAnimationFrame(quadro); else { x.clearRect(0,0,W,H); c.hidden=true; }
+  }
+  requestAnimationFrame(quadro);
+}
+let faltaAntes=null;
+window.__ismove={checarFaltando, celebrar, convidarFotto, fecharModal};
 
 function pedirArroba(){
   const f=$('fStart'); f.classList.remove('chamar'); void f.offsetWidth; f.classList.add('chamar');
@@ -282,6 +404,10 @@ function update(){
   const enviado=arroba&&ler(KE)===arroba;
   document.querySelector('.track').classList.toggle('completo',falta===0);
   document.querySelector('.bar').classList.toggle('completo',falta===0);
+  // pop-up de "esqueceu" sempre com a lista atual
+  if(modalTipo==='faltando'&&!$('modal').hidden&&faltaAntes!==falta){ fecharModal(); if(falta>0) checarFaltando(true); }
+  if(faltaAntes!==null&&faltaAntes>0&&falta===0&&arroba){ fecharModal(); celebrar(); setTimeout(convidarFotto,3600); }
+  faltaAntes=falta;
   $('fStart').hidden=!!arroba; $('ola').hidden=!arroba;
   if(arroba){ $('olaNome').textContent='@'+arroba; $('olaSub').textContent=enviado?'Sua inscrição está feita.':(falta?(falta===1?'Falta 1 parceiro.':`Faltam ${falta} parceiros.`):'Enviando sua inscrição...'); }
   $('final').classList.toggle('ok',!!enviado);
@@ -320,7 +446,7 @@ $('fStart').addEventListener('submit',e=>{
 $('trocar').addEventListener('click',()=>{arroba='';grava(KA,'');grava(KE,'');$('arroba').value='';update();$('arroba').focus()});
 $('retry').addEventListener('click',enviar);
 const st1=document.getElementById('simTodos'); if(st1) st1.addEventListener('click',()=>{P.forEach(p=>feitos.add(p.u));salvar();update();if(!arroba)pedirArroba();else $('final').scrollIntoView({behavior:'smooth',block:'center'})});
-const st2=document.getElementById('simLimpar'); if(st2) st2.addEventListener('click',()=>{feitos.clear();salvar();arroba='';grava(KA,'');grava(KE,'');$('arroba').value='';update();window.scrollTo({top:0,behavior:'smooth'})});
+const st2=document.getElementById('simLimpar'); if(st2) st2.addEventListener('click',()=>{feitos.clear();salvar();arroba='';grava(KA,'');grava(KE,'');grava(KF,'');$('arroba').value='';update();window.scrollTo({top:0,behavior:'smooth'})});
 update();
 </script>
 
