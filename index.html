@@ -115,6 +115,9 @@ h1 .cores{background:var(--cta);-webkit-background-clip:text;background-clip:tex
 .card.done .avatar{background:var(--done)}
 .card.done .btn{background:transparent;color:var(--done);border-color:var(--done)}
 .card .name{font-family:var(--caps);font-weight:700}
+.card.aberto .btn{background:#fff;color:var(--cta);border-color:var(--cta)}
+.confirma{display:block;width:100%;margin-top:6px;background:var(--done);color:#fff;border:0;border-radius:99px;padding:8px 10px;font-family:var(--caps);font-weight:800;font-size:13px;cursor:pointer}
+.confirma:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .undo{background:none;border:0;color:var(--muted);font-size:12px;text-decoration:underline;cursor:pointer;padding:2px}
 
 .final{position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px 20px 20px;margin:0 0 40px;display:flex;flex-direction:column;gap:10px}
@@ -178,7 +181,7 @@ main.wrap{padding-bottom:96px}
   <div class="wrap">
     <span class="eyebrow">Move Experience · 5ª edição · <span class="rb">Reino das Cores</span></span>
     <h1>Siga os 24 parceiros e garanta sua <span class="cores">vaga no sorteio</span></h1>
-    <p class="lead">Digite seu @, siga cada parceiro no Instagram e volte para esta página. Ao completar os 24, sua inscrição é feita sozinha.</p>
+    <p class="lead">Digite seu @, siga cada parceiro no Instagram e volte para confirmar. Ao completar os 24, sua inscrição é feita sozinha.</p>
     <div class="evento"><span>13 dez · domingo</span><span>8h às 12h</span><span>Praia da Tiquatira Beach Club</span></div>
   </div>
 </header>
@@ -203,7 +206,7 @@ main.wrap{padding-bottom:96px}
 
 <div class="bar">
   <div class="wrap">
-    <span class="count"><b id="n">0</b> de <span id="t">24</span> visitados</span>
+    <span class="count"><b id="n">0</b> de <span id="t">24</span> seguidos</span>
     <div class="track" aria-hidden="true"><div class="fill" id="fill"></div></div>
     <label class="toggle"><input type="checkbox" id="soFaltam"> Mostrar só os que faltam</label>
   </div>
@@ -218,7 +221,7 @@ main.wrap{padding-bottom:96px}
     </div>
     <a class="fotos-btn" href="https://www.fotto.com.br/iis-move-reino-das-cores/e/474912" target="_blank" rel="noopener">Quero ser avisado</a>
   </section>
-  <div class="how"><span><b>1.</b> Toque em Seguir</span><span><b>2.</b> Siga no Instagram</span><span><b>3.</b> Volte aqui</span></div>
+  <div class="how"><span><b>1.</b> Toque em Seguir</span><span><b>2.</b> Siga no Instagram</span><span><b>3.</b> Volte e confirme</span></div>
   <ul class="grid" id="grid"></ul>
 
   <section class="final" id="final">
@@ -262,6 +265,12 @@ let feitos=new Set();
 try{feitos=new Set(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch(e){}
 let arroba=ler(KA), enviando=false;
 const salvar=()=>{try{localStorage.setItem(KEY,JSON.stringify([...feitos]))}catch(e){}};
+// Abrir o perfil NÃO conta. Só conta quando a pessoa confirma "Sim, segui".
+const KAB='ismove-abertos-v1', KAG='ismove-aguardando';
+let abertos=new Set(); try{abertos=new Set(JSON.parse(localStorage.getItem(KAB)||'[]'))}catch(e){}
+const salvarAb=()=>{try{localStorage.setItem(KAB,JSON.stringify([...abertos]))}catch(e){}};
+function abriu(u){ abertos.add(u); salvarAb(); grava(KAG,u); setTimeout(render,300); }
+function confirmar(u){ feitos.add(u); salvar(); if(ler(KAG)===u) grava(KAG,''); update(); }
 const grid=document.getElementById('grid'), soFaltam=document.getElementById('soFaltam');
 const $=id=>document.getElementById(id);
 $('t').textContent=P.length;
@@ -291,7 +300,7 @@ function abrirModal(o){
   $('modal').hidden=false; setTimeout(()=>s.focus(),50);
 }
 function fecharModal(){ $('modal').hidden=true; modalTipo=''; }
-$('modalSim').addEventListener('click',()=>{ const f=aoSim; fecharModal(); if(f) f(); });
+$('modalSim').addEventListener('click',e=>{ if($('modalSim').getAttribute('href')==='#') e.preventDefault(); const f=aoSim; fecharModal(); if(f) f(); });
 $('modalNao').addEventListener('click',()=>{ const f=aoNao; fecharModal(); if(f) f(); });
 $('modal').addEventListener('click',e=>{ if(e.target===$('modal')) $('modalNao').click(); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('modal').hidden) $('modalNao').click(); });
@@ -309,11 +318,22 @@ function checarFaltando(forcar){
     txt: um?'Siga para garantir sua vaga no sorteio:':'Siga todos para garantir sua vaga no sorteio. Faltam:',
     lista: faltam.slice(0,4),
     simTxt: 'Seguir '+faltam[0].n, simHref:'https://www.instagram.com/'+faltam[0].u+'/',
-    onSim: ()=>{ feitos.add(faltam[0].u); salvar(); setTimeout(update,400); },
+    onSim: ()=>abriu(faltam[0].u),
     naoTxt:'Depois'});
   return true;
 }
-document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') setTimeout(()=>checarFaltando(false),700); });
+// Ao voltar do Instagram: "Você seguiu fulano?"
+function perguntarSeguiu(){
+  const u=ler(KAG); if(!u||!arroba||!$('modal').hidden) return false;
+  const p=P.find(x=>x.u===u); if(!p||feitos.has(u)){ grava(KAG,''); return false; }
+  abrirModal({ico:'🤔', tipo:'confirmar', tit:'Você seguiu '+p.n+'?',
+    txt:'Só conta para o sorteio se você tocou em "Seguir" no Instagram. A loja confere na entrega da pulseira.',
+    lista:[p], simTxt:'✅ Sim, segui', onSim:()=>confirmar(u),
+    naoTxt:'Ainda não', onNao:()=>{ grava(KAG,''); render(); }});
+  return true;
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') setTimeout(()=>{ if(!perguntarSeguiu()) checarFaltando(false); },600); });
+window.addEventListener('pageshow',()=>setTimeout(perguntarSeguiu,600));
 if('IntersectionObserver' in window){
   new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting) checarFaltando(false); }),{threshold:.6}).observe($('final'));
 }
@@ -365,7 +385,7 @@ function celebrar(){
   requestAnimationFrame(quadro);
 }
 let faltaAntes=null;
-window.__ismove={checarFaltando, celebrar, convidarFotto, fecharModal};
+window.__ismove={checarFaltando, celebrar, convidarFotto, fecharModal, perguntarSeguiu, confirmar};
 
 function pedirArroba(){
   const f=$('fStart'); f.classList.remove('chamar'); void f.offsetWidth; f.classList.add('chamar');
@@ -385,14 +405,15 @@ async function enviar(){
 function render(){
   grid.innerHTML='';
   P.forEach(p=>{
-    const ok=feitos.has(p.u);
+    const ok=feitos.has(p.u), ab=!ok&&abertos.has(p.u);
     if(soFaltam.checked&&ok) return;
-    const li=document.createElement('li'); li.className='card'+(ok?' done':'');
+    const li=document.createElement('li'); li.className='card'+(ok?' done':'')+(ab?' aberto':'');
     li.innerHTML=`<div class="avatar"><img src="${p.img}" alt="" width="72" height="72" loading="lazy">${ok?'<span class="check" aria-hidden="true">✓</span>':''}</div>
       <div class="name">${p.n}</div><div class="handle">@${p.u}</div>
-      <a class="btn" href="https://www.instagram.com/${p.u}/" target="_blank" rel="noopener">${ok?'Visitado':'Seguir'}</a>
-      ${ok?'<button class="undo" type="button">desmarcar</button>':''}`;
-    li.querySelector('.btn').addEventListener('click',e=>{if(!arroba){e.preventDefault();pedirArroba();return} feitos.add(p.u);salvar();setTimeout(update,300)});
+      <a class="btn" href="https://www.instagram.com/${p.u}/" target="_blank" rel="noopener">${ok?'Seguindo ✓':(ab?'Abrir de novo':'Seguir')}</a>
+      ${ok?'<button class="undo" type="button">desmarcar</button>':(ab?'<button class="confirma" type="button">Já segui ✓</button>':'')}`;
+    li.querySelector('.btn').addEventListener('click',e=>{if(!arroba){e.preventDefault();pedirArroba();return} if(!ok) abriu(p.u)});
+    const cf=li.querySelector('.confirma'); if(cf) cf.addEventListener('click',()=>confirmar(p.u));
     const u=li.querySelector('.undo'); if(u) u.addEventListener('click',()=>{feitos.delete(p.u);salvar();update()});
     grid.appendChild(li);
   });
@@ -416,7 +437,7 @@ function update(){
     $('finalMsg').textContent='Você está inscrito como @'+arroba+'. Boa sorte no sorteio!';
     $('note').textContent=''; $('retry').hidden=true;
   }else{
-    $('finalTitle').textContent=falta?(falta===1?'Falta 1 perfil':`Faltam ${falta} perfis`):'Pronto! Você visitou todos 🎉';
+    $('finalTitle').textContent=falta?(falta===1?'Falta 1 perfil':`Faltam ${falta} perfis`):'Pronto! Você seguiu todos 🎉';
     $('finalMsg').textContent=arroba?'Ao completar os 24 parceiros, sua inscrição é enviada sozinha.':'Digite seu @ lá no topo para participar.';
   }
   render();
@@ -433,7 +454,7 @@ function update(){
 document.getElementById('proximoBtn').addEventListener('click',e=>{
   if(!arroba){e.preventDefault();pedirArroba();return}
   const prox=P.find(p=>!feitos.has(p.u)); if(!prox) return;
-  feitos.add(prox.u); salvar(); setTimeout(update,400);
+  abriu(prox.u);
 });
 soFaltam.addEventListener('change',render);
 $('fStart').addEventListener('submit',e=>{
@@ -446,7 +467,7 @@ $('fStart').addEventListener('submit',e=>{
 $('trocar').addEventListener('click',()=>{arroba='';grava(KA,'');grava(KE,'');$('arroba').value='';update();$('arroba').focus()});
 $('retry').addEventListener('click',enviar);
 const st1=document.getElementById('simTodos'); if(st1) st1.addEventListener('click',()=>{P.forEach(p=>feitos.add(p.u));salvar();update();if(!arroba)pedirArroba();else $('final').scrollIntoView({behavior:'smooth',block:'center'})});
-const st2=document.getElementById('simLimpar'); if(st2) st2.addEventListener('click',()=>{feitos.clear();salvar();arroba='';grava(KA,'');grava(KE,'');grava(KF,'');$('arroba').value='';update();window.scrollTo({top:0,behavior:'smooth'})});
+const st2=document.getElementById('simLimpar'); if(st2) st2.addEventListener('click',()=>{feitos.clear();salvar();abertos.clear();salvarAb();grava(KAG,'');arroba='';grava(KA,'');grava(KE,'');grava(KF,'');$('arroba').value='';update();window.scrollTo({top:0,behavior:'smooth'})});
 update();
 </script>
 
